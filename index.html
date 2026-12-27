@@ -243,6 +243,21 @@
     .empty-state { text-align: center; padding: 28px 14px; color: var(--text-muted); background: var(--bg-card); border-radius: 16px; border: 1px dashed var(--border); font-size: 13px; }
     .mod-pill { font-size: 10px; padding: 3px 7px; border-radius: 6px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: #e2e8f0; font-weight: 700; }
     .mod-pill.active { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.4); color: #34d399; }
+    /* Premium garage finish */
+    body { background-image: radial-gradient(ellipse at 50% -8%, rgba(37,99,235,.24), transparent 46%), radial-gradient(ellipse at 100% 34%, rgba(245,158,11,.07), transparent 35%), linear-gradient(180deg,#080b12,#0b1019 52%,#080b12); }
+    .header { background: rgba(8,11,18,.84); border-bottom-color: rgba(148,163,184,.16); box-shadow: 0 8px 28px rgba(0,0,0,.18); }
+    .balance-val { letter-spacing: -.5px; text-shadow: 0 0 24px rgba(59,130,246,.22); }
+    .income-pill { box-shadow: inset 0 0 14px rgba(16,185,129,.08); }
+    .podium-showcase-card { position:relative; overflow:hidden; background: radial-gradient(ellipse at 50% 0%,rgba(245,158,11,.13),transparent 58%),linear-gradient(145deg,#172130,#0b1018 72%); border-color:rgba(245,158,11,.32); }
+    .podium-showcase-card:after { content:"GARAGE • EST. 2025"; display:block; text-align:center; margin-top:9px; color:rgba(203,213,225,.38); font-size:9px; letter-spacing:2.6px; font-weight:800; }
+    .gen-card,.item-card { background:linear-gradient(145deg,rgba(24,33,48,.96),rgba(15,21,31,.96)); border-color:rgba(148,163,184,.14); box-shadow:0 12px 30px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.025); }
+    .btn { min-height:42px; letter-spacing:.1px; box-shadow:0 5px 14px rgba(0,0,0,.14); }
+    .btn-primary { box-shadow:0 6px 18px rgba(37,99,235,.24); }
+    .country-pill,.nav-btn,.top-btn { transition:transform .16s ease,background .16s ease,border-color .16s ease; }
+    .country-pill:active,.nav-btn:active,.top-btn:active { transform:scale(.96); }
+    .page.active { animation: pageArrive .24s cubic-bezier(.2,.8,.2,1); }
+    @keyframes pageArrive { from { opacity:0; transform:translateY(8px) scale(.99) } to { opacity:1; transform:none } }
+    @media (prefers-reduced-motion: reduce) { *,*:before,*:after { animation-duration:.01ms!important; transition-duration:.01ms!important; } }
   </style>
 </head>
 <body>
@@ -254,6 +269,7 @@
       <div class="balance-val" id="ui-balance">0 ₽</div>
     </div>
     <div class="header-right">
+      <button class="top-btn" id="btn-sound" aria-label="Включить звуки" title="Звуковые эффекты">🔇</button>
       <div class="income-pill" id="ui-income">⚡ +0 ₽/с</div>
       <button class="top-btn admin" id="btn-open-admin">👑 Админ</button>
       <button class="top-btn" id="btn-reset-top" title="Сброс прогресса">🗑️</button>
@@ -590,6 +606,17 @@
   <script>
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
+    let soundOn = localStorage.getItem('nomerok_sound') === 'on';
+    let audioCtx;
+    const soundButton = document.getElementById('btn-sound');
+    soundButton.textContent = soundOn ? '🔊' : '🔇';
+    soundButton.setAttribute('aria-label', soundOn ? 'Выключить звуки' : 'Включить звуки');
+    soundButton.addEventListener('click', () => { soundOn = !soundOn; localStorage.setItem('nomerok_sound', soundOn ? 'on' : 'off'); soundButton.textContent = soundOn ? '🔊' : '🔇'; soundButton.setAttribute('aria-label', soundOn ? 'Выключить звуки' : 'Включить звуки'); if (soundOn) playUiTone(620, .07); });
+    function playUiTone(freq = 520, duration = .045) {
+      if (!soundOn) return;
+      try { audioCtx ||= new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); const osc = audioCtx.createOscillator(), gain = audioCtx.createGain(); osc.type = 'sine'; osc.frequency.value = freq; gain.gain.setValueAtTime(.035, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + duration); osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + duration); } catch (_) {}
+    }
+    document.addEventListener('click', e => { if (e.target.closest('button:not(#btn-sound)')) playUiTone(e.target.closest('.btn-primary,.btn-gold,.btn-green') ? 680 : 430); });
     function haptic(t = 'light') { try { tg?.HapticFeedback?.impactOccurred(t); } catch (e) {} }
     function fmt(n) { return Math.floor(n).toLocaleString('ru-RU'); }
     function makeUid(p = 'id') { return p + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
